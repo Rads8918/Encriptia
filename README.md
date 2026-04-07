@@ -2,8 +2,6 @@
 
 Proyecto Unity del equipo. Este documento resume qué instalar, cómo clonar el repositorio y un flujo de trabajo con Git/GitHub para que cada quien tenga su propia rama y los merges no se vuelvan un caos.
 
-**Repositorio:** reemplaza esta URL cuando exista el repo en GitHub: `https://github.com/Rads8918/Encriptia.git`
-
 ---
 
 ## Requisitos
