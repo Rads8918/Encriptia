@@ -46,32 +46,6 @@ En el repo van principalmente:
 2. Abre **Unity Hub** → **Add project from disk** (o **Open**) y selecciona la carpeta del proyecto.
 3. Asegúrate de usar el editor **6000.2.6f2** cuando Unity Hub te lo pida.
 
----
-
-## Subir el proyecto la primera vez (quien ya tiene la carpeta local)
-
-Si el proyecto aún no está en GitHub:
-
-1. Crea en GitHub un repositorio **vacío** (sin marcar “Add a README” si ya vas a subir este README desde tu máquina, para evitar un primer pull conflictivo).
-2. En la carpeta del proyecto:
-   ```bash
-   git init
-   git add .gitignore Assets Packages ProjectSettings README.md
-   git status
-   ```
-   Revisa que **no** aparezcan `Library/` ni `Temp/`. Si aparecen, el `.gitignore` no está bien colocado o falta.
-3. Primer commit y rama `main`:
-   ```bash
-   git commit -m "Initial commit: EncriptiaV2"
-   git branch -M main
-   git remote add origin https://github.com/TU_ORG/TU_REPO.git
-   git push -u origin main
-   ```
-
-Si GitHub creó un README por defecto, antes del push tendrás que hacer `git pull origin main --allow-unrelated-histories`, resolver conflictos si los hay, y luego `git push`.
-
----
-
 ## Flujo de trabajo: cada quien en su rama
 
 - **`main`**: rama estable, solo integración. Lo ideal es **no** pushear desarrollo diario directo a `main` y, en GitHub, **proteger la rama** (Settings → Branches → reglas para `main`: sin push directo o con revisión).
