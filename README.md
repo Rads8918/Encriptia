@@ -116,3 +116,6 @@ git merge origin/main
 4. **Scripts y assets de texto** (`.cs`, muchos `.asset`): los conflictos se resuelven como en cualquier código; revisa bien antes de commitear.
 5. **Assets binarios** (texturas, audio, modelos): Git no puede fusionarlos; el último que suba “gana”. Coordinación o archivos distintos.
 6. Si en el futuro necesitan ayuda con escenas, Unity documenta flujos de merge avanzados en [Smart merge](https://docs.unity3d.com/Manual/SmartMerge.html) (opcional; no es obligatorio para empezar).
+
+#Prompt
+Soy de un equipo con un proyecto Unity 6 (editor 6000.2.6f2) en GitHub, rama main y ramas feature/*. Explícame en español, paso a paso y con comandos git de ejemplo: cómo clonar, abrir en Unity Hub, trabajar en mi rama, hacer PR a main, y qué hacer para no romper el proyecto al hacer merge (incluye por qué existen los .meta y qué no debe subirse por el .gitignore de Unity).
