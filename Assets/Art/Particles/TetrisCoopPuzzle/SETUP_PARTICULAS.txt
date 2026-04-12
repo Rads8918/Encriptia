@@ -1,0 +1,40 @@
+TetrisCoopPuzzle — Partículas (Unity 6.2)
+=========================================
+
+Carpeta destino: Assets/Art/Particles/TetrisCoopPuzzle/
+Guarda aquí prefabs .prefab y materiales reutilizables.
+
+1) LineClearParticles.prefab
+   - Módulo Emission: Rate over Time = 0; usar solo Burst desde script (Emit) o Burst 0 count desde código.
+   - Shape: Box delgada (ancho = celda × 10, altura pequeña).
+   - Start Lifetime: 0.8 s. Start Speed: 2–4. Start Size: 0.08–0.15.
+   - Color over Lifetime: degradado alfa a 0.
+   - Max Particles: 64. Play On Awake: desactivado.
+
+2) TetrisParticles.prefab
+   - Dirección hacia +Y (Velocity over Lifetime o Start Speed en Y).
+   - Start Lifetime: 1.5 s. Emisión: solo Emit(80) por código.
+   - Color: blanco/dorado (Gradient entre dos colores).
+   - Start Size: mayor que LineClear. Gravedad baja o nula.
+
+3) LevelUpRing.prefab
+   - Shape: Circle o Cone aplanado, emisión radial hacia fuera.
+   - Start Lifetime: 1.2 s. Start Speed: 3–6.
+   - 60 partículas por burst (Emit en LevelUpEffect).
+   - Color: se puede dejar blanco; el tono de acento se ajusta en el material o en el gradiente del prefab.
+
+4) ConfettiWin.prefab
+   - Rate over Time: 40–80. Looping: activado (EndScreenManager lo apaga al destruir).
+   - Gravity Modifier: baja (partículas caen); en el Main, Gravity Modifier ~0.2–0.5 hacia abajo según espacio.
+   - Start Lifetime: 2 s. Forma: Box amplia sobre el tablero.
+   - Colores variados (Random Between Two Colors o textura multicolor).
+
+5) LoseFall.prefab
+   - Rate over Time: 20–40, loop.
+   - Color: gris oscuro / negro, Start Lifetime: 3 s.
+   - Start Speed pequeño hacia abajo; tamaño pequeño para “polvo” o “ceniza”.
+
+Asigna cada prefab en los campos SerializeField de:
+- LineClearEffect (lineClearParticlesPrefab, tetrisParticlesPrefab)
+- LevelUpEffect (levelUpRingPrefab)
+- EndScreenManager (confettiPrefab, loseFallPrefab)
