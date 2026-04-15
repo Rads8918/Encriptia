@@ -57,6 +57,7 @@ namespace CoopSplitTetris
             {
                 var p = new Vector3Int(origin.x + c.x, origin.y + c.y, 0);
                 tilemap.SetTile(p, tile);
+                tilemap.SetTileFlags(p, TileFlags.None);
                 tilemap.SetColor(p, color);
             }
         }
@@ -141,6 +142,7 @@ namespace CoopSplitTetris
                 var a = new Vector3Int(x, fromY, 0);
                 var b = new Vector3Int(x, toY, 0);
                 tilemap.SetTile(b, tilemap.GetTile(a));
+                tilemap.SetTileFlags(b, TileFlags.None);
                 tilemap.SetColor(b, tilemap.GetColor(a));
             }
         }

@@ -28,6 +28,7 @@ namespace CoopSplitTetris
             {
                 var p = new Vector3Int(drop.x + off.x, drop.y + off.y, 0);
                 ghostTilemap.SetTile(p, tile);
+                ghostTilemap.SetTileFlags(p, TileFlags.None);
                 ghostTilemap.SetColor(p, c);
             }
         }

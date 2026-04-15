@@ -24,12 +24,40 @@ namespace CoopSplitTetris
         Coroutine _grav;
         bool _alive;
 
+        void Awake()
+        {
+            if (activeTilemap == null) TryGetComponent(out activeTilemap);
+            if (spawner == null) spawner = GetComponentInParent<PieceSpawner>() ?? GetComponentInChildren<PieceSpawner>(true);
+            if (board == null) board = spawner != null ? spawner.BoardRef : GetComponentInParent<Board>();
+            if (ghost == null) ghost = GetComponentInParent<Ghost>() ?? GetComponentInChildren<Ghost>(true);
+            if (data == null) data = spawner != null ? spawner.Data : null;
+        }
+
+        bool HasRequiredReferences(bool logErrors)
+        {
+            bool ok = true;
+            if (activeTilemap == null) { ok = false; if (logErrors) Debug.LogError("[Piece] Missing Active Tilemap reference.", this); }
+            if (board == null) { ok = false; if (logErrors) Debug.LogError("[Piece] Missing Board reference.", this); }
+            if (data == null) { ok = false; if (logErrors) Debug.LogError("[Piece] Missing TetrominoData reference.", this); }
+            if (spawner == null) { ok = false; if (logErrors) Debug.LogError("[Piece] Missing PieceSpawner reference.", this); }
+            return ok;
+        }
+
         /// <summary>Inicializa el jugador dueño (Unity no usa ctor en MonoBehaviour).</summary>
         public void ConfigurePlayer(PlayerIndex p) => _player = p;
+
+        /// <summary>Devuelve el TetrominoData configurado en este Piece.</summary>
+        public TetrominoData GetConfiguredData() => data;
 
         /// <summary>Arranca una nueva pieza del tipo indicado.</summary>
         public void Spawn(int pieceType)
         {
+            if (!HasRequiredReferences(true))
+            {
+                _alive = false;
+                return;
+            }
+
             if (_grav != null) StopCoroutine(_grav);
             _type = pieceType;
             _rot = 0;
@@ -126,6 +154,7 @@ namespace CoopSplitTetris
             {
                 var p = new Vector3Int(_pos.x + c.x, _pos.y + c.y, 0);
                 activeTilemap.SetTile(p, _tile);
+                activeTilemap.SetTileFlags(p, TileFlags.None);
                 activeTilemap.SetColor(p, _color);
             }
             ghost?.Draw(_pos, Cells(), _tile, _color);

@@ -3,7 +3,8 @@
 --- !u!78 &1
 TagManager:
   serializedVersion: 3
-  tags: []
+  tags:
+  - Door
   layers:
   - Default
   - TransparentFX
@@ -16,9 +17,9 @@ TagManager:
   - Obstacle
   - BoardP1
   - BoardP2
-  - 
-  - 
-  - 
+  - Front
+  - Mid
+  - Background
   - 
   - 
   - 

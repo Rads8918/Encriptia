@@ -6,38 +6,38 @@ namespace CoopSplitTetris
 {
     public enum PlayerIndex { Player1, Player2 }
 
-    /// <summary>Singleton: puntuación cooperativa, niveles, victoria/derrota.</summary>
+    /// <summary>Singleton: puntuación cooperativa compartida y estado de partida.</summary>
     public class GameManager : MonoBehaviour
     {
         public static GameManager Instance { get; private set; }
 
-        [SerializeField] int winTargetScore = 5000;
-        [SerializeField] int pointsPerLevel = 500;
-        [SerializeField] int maxLevel = 10;
+        [SerializeField] int sharedGoalScore = 1500;
         [SerializeField] float baseStepDelay = 1f;
-        [SerializeField] float minStepDelay = 0.12f;
         [SerializeField] float timeLimitSeconds = 0f;
         [SerializeField] MergeScoreEffect mergeScoreEffect;
         [SerializeField] EndScreenManager endScreenManager;
-        [SerializeField] LevelUpEffect levelUpEffect;
 
-        int _shared, _p1, _p2, _level = 1;
-        int _gravityLevel = 1;
-        int _snapSh, _snapP1, _snapP2;
+        int _shared;
+        int _p1;
+        int _p2;
+        int _snapSh;
         float _playTime;
         bool _ended;
+        bool _goalReached;
 
         public int SharedScore => _shared;
         public int Player1Score => _p1;
         public int Player2Score => _p2;
-        public int CurrentLevel => _level;
-        public int WinTarget => winTargetScore;
+        public int CurrentLevel => 1;
+        public int WinTarget => sharedGoalScore;
+        public bool GoalReached => _goalReached;
         public bool GameEnded => _ended;
 
         public event Action<int, int, int> OnScoresChanged;
         public event Action<int> OnLevelChanged;
         public event Action OnWin;
         public event Action OnLose;
+        public event Action OnGoalReached;
 
         void Awake()
         {
@@ -55,7 +55,7 @@ namespace CoopSplitTetris
         {
             if (_ended || timeLimitSeconds <= 0f) return;
             _playTime += Time.deltaTime;
-            if (_playTime >= timeLimitSeconds && _shared < winTargetScore) NotifyTimeOut();
+            if (_playTime >= timeLimitSeconds && _shared < sharedGoalScore) NotifyTimeOut();
         }
 
         void OnDestroy() { if (Instance == this) Instance = null; }
@@ -63,32 +63,29 @@ namespace CoopSplitTetris
         void SnapScores()
         {
             _snapSh = _shared;
-            _snapP1 = _p1;
-            _snapP2 = _p2;
         }
 
-        void AfterScoreMutation()
+        void AfterScoreMutation(int p1Delta, int p2Delta)
         {
             int dSh = _shared - _snapSh;
-            int d1 = _p1 - _snapP1;
-            int d2 = _p2 - _snapP2;
             SnapScores();
-            if (dSh > 0 && mergeScoreEffect != null) mergeScoreEffect.TriggerMerge(d1, d2, dSh);
+            if (dSh > 0 && mergeScoreEffect != null) mergeScoreEffect.TriggerMerge(p1Delta, p2Delta, dSh);
         }
 
-        /// <summary>Suma puntos al total compartido y al jugador indicado (soft/hard drop, bloqueo sin líneas).</summary>
+        /// <summary>Suma puntos al total compartido y al aporte del jugador (soft/hard drop, bloqueo sin líneas).</summary>
         public void AddPieceScore(int pts, PlayerIndex player)
         {
             if (_ended || pts <= 0) return;
             _shared += pts;
             if (player == PlayerIndex.Player1) _p1 += pts; else _p2 += pts;
             OnScoresChanged?.Invoke(_shared, _p1, _p2);
-            SyncLevelFromShared();
-            TryWin();
-            AfterScoreMutation();
+            CheckGoalReached();
+            int p1Delta = player == PlayerIndex.Player1 ? pts : 0;
+            int p2Delta = player == PlayerIndex.Player2 ? pts : 0;
+            AfterScoreMutation(p1Delta, p2Delta);
         }
 
-        /// <summary>Suma puntos por limpieza de líneas según 1–4 líneas.</summary>
+        /// <summary>Suma puntos compartidos por limpieza de líneas y al aporte del jugador.</summary>
         public void AddLineClearScore(int lines, PlayerIndex player)
         {
             if (_ended || lines <= 0) return;
@@ -96,54 +93,41 @@ namespace CoopSplitTetris
             _shared += pts;
             if (player == PlayerIndex.Player1) _p1 += pts; else _p2 += pts;
             OnScoresChanged?.Invoke(_shared, _p1, _p2);
-            SyncLevelFromShared();
-            TryWin();
-            AfterScoreMutation();
+            CheckGoalReached();
+            int p1Delta = player == PlayerIndex.Player1 ? pts : 0;
+            int p2Delta = player == PlayerIndex.Player2 ? pts : 0;
+            AfterScoreMutation(p1Delta, p2Delta);
         }
 
-        /// <summary>Bonificación de combo: suma a compartido y a ambos jugadores.</summary>
+        /// <summary>Bonificación de combo: suma al total compartido y al jugador que activa el combo.</summary>
         public void AddComboBonus(int bonus, PlayerIndex player)
         {
             if (_ended || bonus <= 0) return;
             _shared += bonus;
-            _p1 += bonus;
-            _p2 += bonus;
+            if (player == PlayerIndex.Player1) _p1 += bonus; else _p2 += bonus;
             OnScoresChanged?.Invoke(_shared, _p1, _p2);
-            SyncLevelFromShared();
-            TryWin();
-            AfterScoreMutation();
+            CheckGoalReached();
+            int p1Delta = player == PlayerIndex.Player1 ? bonus : 0;
+            int p2Delta = player == PlayerIndex.Player2 ? bonus : 0;
+            AfterScoreMutation(p1Delta, p2Delta);
             Debug.Log("Bonus combo aplicado: +" + bonus + " (jugador " + player + ").");
         }
 
-        /// <summary>Retardo de gravedad según nivel de gravedad aplicado (puede retrasarse vs. nivel lógico).</summary>
-        public float GetGravityStepDelay()
-        {
-            float t = Mathf.Max(0f, _gravityLevel - 1) * 0.09f;
-            return Mathf.Max(minStepDelay, baseStepDelay - t);
-        }
+        /// <summary>Retardo fijo de gravedad (sin progresión por nivel).</summary>
+        public float GetGravityStepDelay() => Mathf.Max(0.02f, baseStepDelay);
 
-        /// <summary>Confirma el nivel de gravedad tras animación de subida de nivel.</summary>
-        public void CommitGravityLevel(int level)
-        {
-            _gravityLevel = Mathf.Clamp(level, 1, maxLevel);
-            Debug.Log("Gravedad actualizada a nivel " + _gravityLevel + ".");
-        }
+        /// <summary>Compatibilidad con sistemas de nivel; no aplica cambios.</summary>
+        public void CommitGravityLevel(int _) { }
 
-        /// <summary>Sube nivel lógico (la gravedad sigue en CommitGravityLevel).</summary>
-        public void LevelUp()
-        {
-            if (_level >= maxLevel) return;
-            _level++;
-            OnLevelChanged?.Invoke(_level);
-            if (levelUpEffect == null) CommitGravityLevel(_level);
-        }
+        /// <summary>Compatibilidad con sistemas de nivel; no aplica cambios.</summary>
+        public void LevelUp() { }
 
         /// <summary>Notifica game over en el tablero del jugador (derrota global).</summary>
         public void NotifyGameOver(PlayerIndex _)
         {
             if (_ended) return;
             _ended = true;
-            if (endScreenManager != null) endScreenManager.TriggerLose(_shared);
+            if (endScreenManager != null) endScreenManager.TriggerLose(_shared, _goalReached, sharedGoalScore);
             OnLose?.Invoke();
         }
 
@@ -152,23 +136,18 @@ namespace CoopSplitTetris
             if (_ended) return;
             _ended = true;
             Debug.Log("Tiempo agotado sin alcanzar el objetivo.");
-            if (endScreenManager != null) endScreenManager.TriggerLose(_shared);
+            if (endScreenManager != null) endScreenManager.TriggerLose(_shared, _goalReached, sharedGoalScore);
             OnLose?.Invoke();
         }
 
-        void SyncLevelFromShared()
+        void CheckGoalReached()
         {
-            int want = Mathf.Min(maxLevel, 1 + _shared / pointsPerLevel);
-            while (_level < want) LevelUp();
-        }
+            if (_goalReached || sharedGoalScore <= 0 || _shared < sharedGoalScore) return;
 
-        void TryWin()
-        {
-            if (_ended || _shared < winTargetScore) return;
-            _ended = true;
-            if (endScreenManager != null) endScreenManager.TriggerWin();
-            else OnWin?.Invoke();
-            Debug.Log("Objetivo de " + winTargetScore + " puntos alcanzado.");
+            _goalReached = true;
+            OnGoalReached?.Invoke();
+            OnWin?.Invoke();
+            Debug.Log("Meta cooperativa compartida alcanzada (" + sharedGoalScore + "). La partida continúa hasta game over.");
         }
     }
 }
